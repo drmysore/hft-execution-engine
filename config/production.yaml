@@ -1,0 +1,153 @@
+# HFT Execution Engine - Production Configuration
+# Author: Dr. Supreeth Mysore
+
+engine:
+  name: "hft-production"
+  mode: "production"
+  log_level: "info"
+  metrics_enabled: true
+  metrics_port: 9090
+
+system:
+  core_affinity: [2, 4, 6, 8, 10, 12]
+  huge_pages: true
+  huge_page_size: "1G"
+  numa_node: 0
+  cpu_governor: "performance"
+  isolcpus: true
+
+memory:
+  preallocate: true
+  pool_size_mb: 4096
+  order_pool_size: 1000000
+  event_pool_size: 5000000
+  lock_memory: true
+
+network:
+  mode: "dpdk"
+  interface: "enp1s0f0"
+  pci_address: "0000:01:00.0"
+
+  dpdk:
+    enabled: true
+    rx_queues: 4
+    tx_queues: 2
+    rx_ring_size: 4096
+    tx_ring_size: 2048
+    burst_size: 64
+
+  io_uring:
+    enabled: false
+    sq_entries: 4096
+    cq_entries: 8192
+
+market_data:
+  primary:
+    protocol: "itch"
+    host: "feed.exchange.com"
+    port: 26477
+    symbols: ["AAPL", "MSFT", "GOOG", "AMZN", "META"]
+
+  backup:
+    protocol: "fix"
+    host: "backup.exchange.com"
+    port: 5001
+    sender_comp_id: "HFT_PROD"
+    target_comp_id: "EXCHANGE"
+
+execution:
+  gateway:
+    protocol: "ouch"
+    host: "order.exchange.com"
+    port: 26479
+
+  settings:
+    max_orders_per_second: 50000
+    max_messages_per_second: 100000
+    order_timeout_ms: 100
+    cancel_replace_enabled: true
+
+risk:
+  enabled: true
+
+  limits:
+    max_position_value: 10000000
+    max_order_value: 100000
+    max_daily_loss: 500000
+    max_drawdown_pct: 5.0
+    max_orders_per_second: 1000
+    max_open_orders: 1000
+    var_limit_99: 1000000
+
+  circuit_breaker:
+    enabled: true
+    loss_threshold: 100000
+    drawdown_threshold: 3.0
+    cooldown_seconds: 300
+
+strategies:
+  - name: "market_maker_aapl"
+    type: "market_making"
+    enabled: true
+    symbols: ["AAPL"]
+    parameters:
+      spread_bps: 3.0
+      quote_size: 100
+      quote_levels: 3
+      inventory_limit: 50000
+      skew_factor: 0.15
+
+  - name: "momentum_tech"
+    type: "momentum"
+    enabled: true
+    symbols: ["MSFT", "GOOG", "META"]
+    parameters:
+      lookback_ticks: 200
+      entry_threshold: 0.0015
+      exit_threshold: 0.0005
+      position_size: 1000
+
+  - name: "stat_arb_pairs"
+    type: "statistical_arbitrage"
+    enabled: true
+    parameters:
+      pairs:
+        - ["AAPL", "MSFT"]
+        - ["GOOG", "META"]
+      lookback_period: 500
+      entry_zscore: 2.0
+      exit_zscore: 0.5
+
+logging:
+  console:
+    enabled: true
+    level: "warning"
+
+  file:
+    enabled: true
+    path: "/var/log/hft/engine.log"
+    level: "debug"
+    max_size_mb: 1024
+    max_files: 10
+
+  latency:
+    enabled: true
+    path: "/var/log/hft/latency.log"
+    sample_rate: 0.01
+
+monitoring:
+  prometheus:
+    enabled: true
+    port: 9090
+    path: "/metrics"
+
+  grafana:
+    dashboard_id: "hft-engine"
+
+  alerting:
+    enabled: true
+    webhook_url: "https://alerts.internal/hft"
+    thresholds:
+      latency_p99_us: 5.0
+      error_rate_pct: 0.01
+      order_reject_rate_pct: 0.1

@@ -1,0 +1,53 @@
+# Build directories
+build/
+cmake-build-*/
+out/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Compiled objects
+*.o
+*.a
+*.so
+*.dylib
+
+# Executables
+hft_engine
+*.exe
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+.eggs/
+
+# Logs
+*.log
+logs/
+
+# Configuration with secrets
+config/secrets.yaml
+config/*.local.yaml
+
+# Data
+data/
+*.parquet
+*.h5
+*.hdf5
+
+# Coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Profiling
+*.prof
+*.perf
+perf.data*
